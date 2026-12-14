@@ -1,64 +1,65 @@
-const CACHE_NAME = "applyflow-v1";
-const STATIC_ASSETS = [
-  "/",
+const CACHE_NAME = "applyflow-v3";
+const APP_SHELL = [
   "/dashboard",
   "/jobs",
+  "/jobs/new",
   "/settings",
   "/manifest.json",
   "/icon.svg",
-  "/globals.css" // Approximate, Next.js hashes files so we can't precache everything easily without a build plugin.
 ];
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      // Just cache known static routes for basic shell
-      return cache.addAll(["/icon.svg", "/manifest.json"]);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) return caches.delete(key);
-        })
-      );
-    })
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
+  const request = event.request;
+  const url = new URL(request.url);
 
-  // 1. API / Next.js internals: Network Only (let Next handle it or fail)
-  if (url.pathname.startsWith("/_next/")) {
-     return; 
-  }
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // 2. Navigation (HTML): Network first, then Cache, then Offline Fallback?
-  // Since this is an SPA-like PWA with Dexie, we mainly need the app shell.
-  if (event.request.mode === "navigate") {
+  if (request.mode === "navigate") {
     event.respondWith(
-      fetch(event.request)
-        .catch(() => {
-          return caches.match(event.request);
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          const shell = await caches.match("/dashboard");
+          return shell || Response.error();
         })
     );
     return;
   }
 
-  // 3. Static Assets (Images, Manifest, etc): Cache First
-  if (url.pathname.includes("icon.svg") || url.pathname.includes("manifest")) {
-     event.respondWith(
-       caches.match(event.request).then((cached) => {
-         return cached || fetch(event.request);
-       })
-     );
-     return;
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/_next/image") || url.pathname === "/icon.svg" || url.pathname === "/manifest.json") {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      })
+    );
   }
 });
