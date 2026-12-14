@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+// @ts-expect-error - Next.js handles the global CSS side-effect import
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,6 +15,9 @@ const geistMono = Geist_Mono({
 
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { OfflineIndicator } from "@/components/ui/OfflineIndicator";
+import { ThemeProvider } from "@/components/ui/ThemeProvider";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { BottomNav } from "@/components/nav/BottomNav";
 
 export const metadata: Metadata = {
   title: "ApplyFlow",
@@ -27,13 +31,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#000000",
+  themeColor: "#080c14",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
-
-import { BottomNav } from "@/components/nav/BottomNav";
 
 export default function RootLayout({
   children,
@@ -41,14 +42,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-white text-black dark:bg-black dark:text-white pb-24`}
+        className={`${geistSans.variable} ${geistMono.variable} min-h-screen overflow-x-hidden bg-background text-foreground antialiased pb-[calc(6.5rem+env(safe-area-inset-bottom))]`}
       >
-        <ServiceWorkerRegister />
-        <OfflineIndicator />
-        {children}
-        <BottomNav />
+        <ThemeProvider>
+          <ServiceWorkerRegister />
+          <OfflineIndicator />
+          <div className="fixed right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[60]">
+            <ThemeToggle />
+          </div>
+          {children}
+          <BottomNav />
+        </ThemeProvider>
       </body>
     </html>
   );
