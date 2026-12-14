@@ -4,22 +4,58 @@ import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
+import { ArrowLeft, CalendarDays, Check, Pencil, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
-import { 
-  JobStatus, 
-  ContactChannel, 
+import {
+  Job,
+  JobStatus,
+  ContactChannel,
   InteractionType
 } from "@/lib/domain/types";
 import { generateId, copyToClipboard } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Toast } from "@/components/ui/toast";
 
 function isoNow() {
   return new Date().toISOString();
 }
 
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function addDays(dateStr: string | undefined, days: number): string {
-  const d = dateStr ? new Date(dateStr) : new Date();
-  d.setDate(d.getDate() + days);
-  return d.toISOString().split("T")[0];
+  const date = dateStr ? new Date(`${dateStr}T12:00:00`) : new Date();
+  date.setDate(date.getDate() + days);
+  return getLocalDateString(date);
+}
+
+function statusLabel(status: JobStatus) {
+  switch (status) {
+    case JobStatus.ToApply: return "To apply";
+    case JobStatus.Applied: return "Applied";
+    case JobStatus.FollowUp: return "Follow-up";
+    case JobStatus.Interview: return "Interview";
+    case JobStatus.Offer: return "Offer";
+    case JobStatus.Rejected: return "Rejected";
+  }
+}
+
+function statusVariant(status: JobStatus) {
+  switch (status) {
+    case JobStatus.ToApply: return "secondary" as const;
+    case JobStatus.Applied: return "default" as const;
+    case JobStatus.FollowUp: return "warning" as const;
+    case JobStatus.Interview: return "default" as const;
+    case JobStatus.Offer: return "success" as const;
+    case JobStatus.Rejected: return "destructive" as const;
+  }
 }
 
 export default function JobDetailPage() {
@@ -27,6 +63,9 @@ export default function JobDetailPage() {
   const router = useRouter();
 
   const job = useLiveQuery(() => db.jobs.get(id), [id]);
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [toast, setToast] = useState("");
 
   if (!job) {
     return (
@@ -39,169 +78,193 @@ export default function JobDetailPage() {
     );
   }
 
-  async function updateStatus(s: JobStatus) {
-    let updates: any = { status: s, updatedAt: isoNow() };
-    
-    // Smart Defaults for Follow-up (Phase 2)
-    if (s === JobStatus.Applied) {
-      if (!job?.nextFollowUpDate) updates.nextFollowUpDate = addDays(undefined, 3);
-    } else if (s === JobStatus.FollowUp) {
-       updates.nextFollowUpDate = addDays(undefined, 4);
-    } else if (s === JobStatus.Interview) {
-       updates.nextFollowUpDate = addDays(undefined, 1);
+  async function updateStatus(status: JobStatus) {
+    const updates: Partial<Job> = { status, updatedAt: isoNow() };
+
+    if (status === JobStatus.Applied && !job?.nextFollowUpDate) {
+      updates.nextFollowUpDate = addDays(undefined, 3);
+    } else if (status === JobStatus.FollowUp) {
+      updates.nextFollowUpDate = addDays(undefined, 4);
+    } else if (status === JobStatus.Interview) {
+      updates.nextFollowUpDate = addDays(undefined, 1);
     }
-    
+
     await db.jobs.update(id, updates);
+    setToast("Status updated.");
   }
 
   async function setFollowUp(days: number) {
-    const nextDate = addDays(undefined, days); // from today
+    const nextDate = addDays(undefined, days);
     await db.jobs.update(id, { nextFollowUpDate: nextDate, updatedAt: isoNow() });
+    setToast("Follow-up updated.");
   }
 
   async function deleteJob() {
-    if (!confirm("Delete this job application?")) return;
     await db.jobs.delete(id);
+    setConfirmDelete(false);
     router.push("/jobs");
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <Link href="/jobs" className="mb-2 inline-block text-sm opacity-60 hover:opacity-100">
-            ← Back
-          </Link>
-          <h1 className="text-3xl font-bold">{job.company}</h1>
-          <p className="text-xl opacity-80">
-            {job.role} · {job.location}
-          </p>
-        </div>
-        <div className="flex gap-2">
+    <>
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+        <div className="mb-5">
           <Link
-            href={`/jobs/${id}/edit`}
-            className="rounded-xl border px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
+            href="/jobs"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            Edit
+            <ArrowLeft className="size-4" />
+            Back to jobs
           </Link>
-          <button
-            onClick={deleteJob}
-            className="rounded-xl border px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-          >
-            Delete
-          </button>
         </div>
-      </div>
 
-      <div className="grid gap-6 sm:grid-cols-3">
-        
-        {/* Left Column (Main) */}
-        <div className="space-y-6 sm:col-span-2">
-          
-          {/* Status Section */}
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Status</h2>
-            <div className="flex flex-wrap gap-2">
-              {Object.values(JobStatus).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => updateStatus(s)}
-                  className={`rounded-full border px-3 py-1 text-sm ${
-                    job.status === s
-                      ? "bg-black text-white dark:bg-white dark:text-black"
-                      : "hover:bg-gray-100 dark:hover:bg-gray-800"
-                  }`}
-                >
-                  {s}
-                </button>
-              ))}
+        <Card className="mb-6 overflow-hidden">
+          <CardContent className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+            <div className="min-w-0">
+              <Badge variant={statusVariant(job.status)} className="mb-3">{statusLabel(job.status)}</Badge>
+              <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{job.company}</h1>
+              <p className="mt-2 text-base text-muted-foreground sm:text-lg">
+                {job.role} · {job.location}
+              </p>
             </div>
-          </section>
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto">
+                <Link
+                  href={`/jobs/${id}/edit`}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-accent sm:w-auto"
+                >
+                  <Pencil className="size-4" /> Edit
+                </Link>
+              </Button>
+              <Button variant="destructive" onClick={() => setConfirmDelete(true)} className="w-full sm:w-auto">
+                <Trash2 className="size-4" /> Delete
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Follow Up Display */}
-          <section className="space-y-2 rounded-xl border p-4">
-            <div className="text-sm font-medium opacity-70">Next follow-up</div>
-            <div className="text-lg">
-              {job.nextFollowUpDate ? (
-                <div className="flex items-center gap-2">
-                  <span>{job.nextFollowUpDate}</span>
-                  {job.nextFollowUpDate < isoNow().split("T")[0] && (
-                     <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600 dark:bg-red-900/30">Overdue</span>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,0.75fr)]">
+          <div className="space-y-6">
+            
+            {/* Status Section */}
+            <Card>
+              <CardContent className="space-y-4 p-5">
+                <h2 className="text-base font-semibold">Status</h2>
+                <div className="flex flex-wrap gap-2">
+                  {Object.values(JobStatus).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => updateStatus(item)}
+                      aria-pressed={job.status === item}
+                      className={`min-h-9 rounded-full border px-3 text-sm font-medium transition-colors ${
+                        job.status === item
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                      }`}
+                    >
+                      {statusLabel(item)}
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Follow Up Display */}
+            <Card>
+              <CardContent className="p-5">
+                <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <CalendarDays className="size-4" /> Next follow-up
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {job.nextFollowUpDate ? (
+                    <>
+                      <span className="text-lg font-semibold">{job.nextFollowUpDate}</span>
+                      {job.nextFollowUpDate < getLocalDateString() && (
+                        <Badge variant="destructive">Overdue</Badge>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-sm italic text-muted-foreground">None set</span>
                   )}
                 </div>
-              ) : (
-                <span className="italic opacity-50">None set</span>
-              )}
-            </div>
-          </section>
+              </CardContent>
+            </Card>
 
-          {/* Notes */}
-          <section className="space-y-2 rounded-xl border p-4">
-            <div className="text-sm font-medium opacity-70">Notes</div>
-            <div className="whitespace-pre-wrap">
-              {job.notes || <span className="italic opacity-50">No notes</span>}
-            </div>
-          </section>
-
-          {/* Tags */}
-          <section className="space-y-2 rounded-xl border p-4">
-            <div className="text-sm font-medium opacity-70">Tags</div>
-            <div className="flex flex-wrap gap-2">
-              {job.tags?.length ? (
-                job.tags.map((t) => (
-                  <span key={t} className="rounded bg-gray-100 px-2 py-1 text-xs dark:bg-gray-800">
-                    {t}
-                  </span>
-                ))
-              ) : (
-                <span className="italic opacity-50">No tags</span>
-              )}
-            </div>
-          </section>
-
-          {/* Templates Component */}
-          <TemplatesSection job={job} />
-        </div>
-
-        {/* Right Column (Sidebar) */}
-        <div className="space-y-6">
-            
-            {/* Quick Actions */}
-            <section className="rounded-xl border p-4 space-y-3">
-                <h3 className="font-semibold text-sm opacity-70">Quick Actions</h3>
-                <div className="flex flex-wrap gap-2">
-                    <button
-                        onClick={() => setFollowUp(1)}
-                        className="rounded-xl border px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800"
-                    >
-                        📅 Tmrw
-                    </button>
-                    <button
-                        onClick={() => setFollowUp(7)}
-                        className="rounded-xl border px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800"
-                    >
-                        📅 +1 week
-                    </button>
-                    {job.status !== JobStatus.Applied && (
-                        <button
-                        onClick={() => updateStatus(JobStatus.Applied)}
-                        className="rounded-xl border px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800"
-                        >
-                        ✅ Mark Applied
-                        </button>
-                    )}
+            {/* Notes */}
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-3 text-sm font-medium text-muted-foreground">Notes</h2>
+                <div className="whitespace-pre-wrap text-sm leading-7">
+                  {job.notes || <span className="italic text-muted-foreground">No notes</span>}
                 </div>
-            </section>
+              </CardContent>
+            </Card>
 
-            {/* Contacts */}
-            <ContactsSection jobId={id} />
+            {/* Tags */}
+            <Card>
+              <CardContent className="p-5">
+                <h2 className="mb-3 text-sm font-medium text-muted-foreground">Tags</h2>
+                <div className="flex flex-wrap gap-2">
+                  {job.tags?.length ? (
+                    job.tags.map((tag) => (
+                      <Badge key={tag} variant="outline">#{tag}</Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm italic text-muted-foreground">No tags</span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
 
-            {/* Interactions */}
-            <InteractionsSection jobId={id} />
+            {/* Templates Component */}
+            <TemplatesSection job={job} />
+          </div>
+
+          {/* Right Column (Sidebar) */}
+          <div className="space-y-6">
+              
+              {/* Quick Actions */}
+              <Card>
+                <CardContent className="space-y-3 p-5">
+                  <h3 className="text-sm font-semibold">Quick actions</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setFollowUp(1)}>
+                      <CalendarDays className="size-3.5" /> Tomorrow
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setFollowUp(7)}>
+                      <CalendarDays className="size-3.5" /> +1 week
+                    </Button>
+                    {job.status !== JobStatus.Applied && (
+                      <Button variant="secondary" size="sm" onClick={() => updateStatus(JobStatus.Applied)} className="col-span-2">
+                        <Check className="size-3.5" /> Mark applied
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Contacts */}
+              <ContactsSection jobId={id} />
+
+              {/* Interactions */}
+              <InteractionsSection jobId={id} />
+          </div>
         </div>
-      </div>
-    </main>
+
+        {/* Confirm Delete Dialog */}
+        <ConfirmDialog
+          open={confirmDelete}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={deleteJob}
+          title="Delete job application?"
+          description="This permanently removes the application and cannot be undone."
+          confirmLabel="Delete job"
+        />
+
+        {toast && <Toast message={toast} onClose={() => setToast("")} />}
+      </main>
+    </>
   );
 }
 
@@ -209,32 +272,26 @@ export default function JobDetailPage() {
 // Subcomponents
 // ------------------------------------------------------------------
 
-function TemplatesSection({ job }: { job: any }) {
+function TemplatesSection({ job }: { job: Job }) {
   const templates = useLiveQuery(() => db.templates.toArray()) ?? [];
   const contacts = useLiveQuery(() => db.contacts.where("jobId").equals(job.id).toArray()) ?? [];
-  
+
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [selectedContactId, setSelectedContactId] = useState("");
-  const [preview, setPreview] = useState("");
+  const [templateToast, setTemplateToast] = useState("");
 
-  const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
-  const selectedContact = contacts.find((c) => c.id === selectedContactId);
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId);
+  const selectedContact = contacts.find((contact) => contact.id === selectedContactId);
 
-  // Auto-update preview when template or contact changes
-  useMemo(() => {
-    if (!selectedTemplate) {
-      setPreview("");
-      return;
-    }
-  
-    let text = selectedTemplate.body;
-    text = text.replace(/{{role}}/g, job.role || "");
-    text = text.replace(/{{company}}/g, job.company || "");
-    text = text.replace(/{{location}}/g, job.location || "");
-    text = text.replace(/{{name}}/g, selectedContact?.name || "(Name)");
-    
-    setPreview(text);
-  }, [selectedTemplate, selectedContact, job]);
+  const preview = useMemo(() => {
+    if (!selectedTemplate) return "";
+
+    return selectedTemplate.body
+      .replace(/{{role}}/g, job.role || "")
+      .replace(/{{company}}/g, job.company || "")
+      .replace(/{{location}}/g, job.location || "")
+      .replace(/{{name}}/g, selectedContact?.name || "(Name)");
+  }, [selectedTemplate, selectedContact, job.role, job.company, job.location]);
 
   async function copyAndLog() {
     if (!selectedTemplate) return;
@@ -246,20 +303,20 @@ function TemplatesSection({ job }: { job: any }) {
       await db.interactions.add({
         id: generateId(),
         jobId: job.id,
-        date: isoNow().split("T")[0],
+        date: getLocalDateString(),
         type: selectedTemplate.channel === "WHATSAPP" ? "MSG" : "EMAIL",
         notes: `Template used: ${selectedTemplate.title}`,
         createdAt: isoNow(),
       });
       
       if (ok) {
-        alert("Copied to clipboard & logged! ✅");
+        setTemplateToast("Copied to clipboard & logged! ✅");
       } else {
-        alert("Logged to history! (Clipboard blocked, please copy manually)");
+        setTemplateToast("Logged to history! (Clipboard blocked, please copy manually)");
       }
     } catch (err) {
       console.error(err);
-      alert("Error processing request.");
+      setTemplateToast("Error processing request.");
     }
   }
 
@@ -330,6 +387,10 @@ function TemplatesSection({ job }: { job: any }) {
             )}
           </div>
         )}
+
+        {templateToast && (
+          <Toast message={templateToast} onClose={() => setTemplateToast("")} />
+        )}
       </div>
     </section>
   );
@@ -338,7 +399,8 @@ function TemplatesSection({ job }: { job: any }) {
 function ContactsSection({ jobId }: { jobId: string }) {
   const contacts = useLiveQuery(() => db.contacts.where("jobId").equals(jobId).toArray()) ?? [];
   const [isAdding, setIsAdding] = useState(false);
-  
+  const [confirmDeleteId, setConfirmDeleteId] = useState("");
+
   // Form
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<ContactChannel>("WHATSAPP");
@@ -362,7 +424,7 @@ function ContactsSection({ jobId }: { jobId: string }) {
   }
 
   async function onDelete(id: string) {
-    if(confirm("Delete contact?")) await db.contacts.delete(id);
+    setConfirmDeleteId(id);
   }
 
   return (
@@ -415,7 +477,7 @@ function ContactsSection({ jobId }: { jobId: string }) {
                 <div className="opacity-70 text-xs">{c.channel} · {c.handle}</div>
               </div>
               <button 
-                onClick={() => onDelete(c.id)}
+                onClick={() => setConfirmDeleteId(c.id)}
                 className="opacity-0 group-hover:opacity-50 hover:!opacity-100 text-lg px-2"
               >
                 ×
@@ -423,6 +485,14 @@ function ContactsSection({ jobId }: { jobId: string }) {
            </div>
          ))}
        </div>
+       <ConfirmDialog
+         open={Boolean(confirmDeleteId)}
+         onCancel={() => setConfirmDeleteId("")}
+         onConfirm={() => void onDelete(confirmDeleteId)}
+         title="Delete contact?"
+         description="The contact will be removed from this application."
+         confirmLabel="Delete contact"
+       />
     </section>
   );
 }
@@ -434,15 +504,20 @@ function InteractionsSection({ jobId }: { jobId: string }) {
   ) ?? [];
   
   const [isAdding, setIsAdding] = useState(false);
+  const [confirmDeleteLogId, setConfirmDeleteLogId] = useState("");
+  const [confirmSaveWithoutNotes, setConfirmSaveWithoutNotes] = useState(false);
   
   // Form
   const [type, setType] = useState<InteractionType>("MSG");
-  const [date, setDate] = useState(() => isoNow().split("T")[0]);
+  const [date, setDate] = useState(() => getLocalDateString());
   const [notes, setNotes] = useState("");
 
   async function onAdd(e: React.FormEvent) {
     e.preventDefault();
-    if (!notes && !confirm("Save without notes?")) return;
+    if (!notes && !confirmSaveWithoutNotes) {
+      setConfirmSaveWithoutNotes(true);
+      return;
+    }
     
     await db.interactions.add({
       id: generateId(),
@@ -456,8 +531,22 @@ function InteractionsSection({ jobId }: { jobId: string }) {
     setIsAdding(false);
   }
 
+  async function saveInteraction() {
+    await db.interactions.add({
+      id: generateId(),
+      jobId,
+      date,
+      type,
+      notes: notes.trim(),
+      createdAt: isoNow(),
+    });
+    setNotes("");
+    setIsAdding(false);
+  }
+
   async function onDelete(id: string) {
-    if(confirm("Delete log?")) await db.interactions.delete(id);
+    await db.interactions.delete(id);
+    setConfirmDeleteLogId("");
   }
 
   return (
@@ -521,6 +610,29 @@ function InteractionsSection({ jobId }: { jobId: string }) {
            </div>
          ))}
        </div>
+
+       {/* Confirm Save Without Notes Dialog */}
+       <ConfirmDialog
+         open={confirmSaveWithoutNotes}
+         onCancel={() => setConfirmSaveWithoutNotes(false)}
+         onConfirm={() => {
+           setConfirmSaveWithoutNotes(false);
+           void saveInteraction();
+         }}
+         title="Save without notes?"
+         description="Are you sure you want to save this interaction without any notes?"
+         confirmLabel="Yes, save"
+       />
+
+       {/* Confirm Delete Log Dialog */}
+       <ConfirmDialog
+         open={Boolean(confirmDeleteLogId)}
+         onCancel={() => setConfirmDeleteLogId("")}
+         onConfirm={() => void onDelete(confirmDeleteLogId)}
+         title="Delete interaction log?"
+         description="This log will be permanently removed."
+         confirmLabel="Delete log"
+       />
     </section>
   );
 }
