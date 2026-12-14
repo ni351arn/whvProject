@@ -424,7 +424,8 @@ function ContactsSection({ jobId }: { jobId: string }) {
   }
 
   async function onDelete(id: string) {
-    setConfirmDeleteId(id);
+    await db.contacts.delete(id);
+    setConfirmDeleteId("");
   }
 
   return (
@@ -599,7 +600,7 @@ function InteractionsSection({ jobId }: { jobId: string }) {
                 <div className="flex justify-between">
                   <span className="font-semibold opacity-80">{i.date} · {i.type}</span>
                   <button 
-                    onClick={() => onDelete(i.id)}
+                    onClick={() => setConfirmDeleteLogId(i.id)}
                     className="opacity-0 group-hover:opacity-50 hover:!opacity-100 px-2"
                   >
                     ×
