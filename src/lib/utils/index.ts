@@ -19,7 +19,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
         await navigator.clipboard.writeText(text);
         return true;
     }
-  } catch (e) {
+  } catch {
     // Fall through to fallback
   }
 
