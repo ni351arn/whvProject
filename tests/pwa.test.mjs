@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+
+test("manifest is valid and references an existing icon", async () => {
+  const manifest = JSON.parse(await readFile(new URL("public/manifest.json", root), "utf8"));
+
+  assert.equal(manifest.name, "ApplyFlow");
+  assert.equal(manifest.start_url, "/dashboard");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.length > 0);
+
+  for (const icon of manifest.icons) {
+    assert.ok(icon.src.startsWith("/"));
+    await readFile(new URL(`public${icon.src}`, root));
+  }
+});
+
+test("service worker uses a cache and handles offline navigation", async () => {
+  const source = await readFile(new URL("public/sw.js", root), "utf8");
+
+  assert.match(source, /CACHE_NAME\s*=\s*"applyflow-/);
+  assert.match(source, /request\.mode\s*===\s*"navigate"/);
+  assert.match(source, /caches\.open/);
+  assert.match(source, /self\.addEventListener\("fetch"/);
+});
+
+test("layout connects the offline indicator and service worker", async () => {
+  const layout = await readFile(new URL("src/app/layout.tsx", root), "utf8");
+  const registration = await readFile(new URL("src/components/ServiceWorkerRegister.tsx", root), "utf8");
+
+  assert.match(layout, /OfflineIndicator/);
+  assert.match(layout, /ServiceWorkerRegister/);
+  assert.match(registration, /\.register\("\/sw\.js"\)/);
+});
