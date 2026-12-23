@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Download, ShieldAlert, Upload } from "lucide-react";
-import type { Contact, Interaction, Job, Template } from "@/lib/domain/types";
+import { parseBackup } from "@/lib/db/backup";
 import { db } from "@/lib/db";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Button } from "@/components/ui/button";
@@ -68,12 +68,7 @@ export default function SettingsPage() {
     setImporting(true);
     try {
       const text = await pendingImport.text();
-      const data = JSON.parse(text) as {
-        jobs?: Job[];
-        contacts?: Contact[];
-        interactions?: Interaction[];
-        templates?: Template[];
-      };
+      const data = parseBackup(text);
 
       await db.transaction("rw", db.jobs, db.contacts, db.interactions, db.templates, async () => {
         await db.jobs.clear();
