@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowLeft, CalendarDays, Check, Pencil, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
+import { deleteJobWithRelations } from "@/lib/db/jobs";
 import {
   Job,
   JobStatus,
@@ -100,7 +101,7 @@ export default function JobDetailPage() {
   }
 
   async function deleteJob() {
-    await db.jobs.delete(id);
+    await deleteJobWithRelations(db, id);
     setConfirmDelete(false);
     router.push("/jobs");
   }
