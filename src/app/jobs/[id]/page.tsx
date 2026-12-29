@@ -129,14 +129,12 @@ export default function JobDetailPage() {
               </p>
             </div>
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto">
-                <Link
-                  href={`/jobs/${id}/edit`}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-accent sm:w-auto"
-                >
-                  <Pencil className="size-4" /> Edit
-                </Link>
-              </Button>
+              <Link
+                href={`/jobs/${id}/edit`}
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-accent sm:w-auto"
+              >
+                <Pencil className="size-4" /> Edit
+              </Link>
               <Button variant="destructive" onClick={() => setConfirmDelete(true)} className="w-full sm:w-auto">
                 <Trash2 className="size-4" /> Delete
               </Button>
