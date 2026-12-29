@@ -34,9 +34,10 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. D
 - **Committet (`dcbe77b`):** UI-Fix Abstände: `cn()` (`src/lib/cn.ts`) nutzt `tailwind-merge`, damit Klassen der Seite die Standardklassen der Komponenten überschreiben. Vorher galten beide, dadurch klebte der Text oben am Rand fast jeder Box, und auf dem Handy waren zwei Demo-Buttons sichtbar. `CardContent` setzt kein `pt-0` mehr (`px-5 pb-5 sm:px-6 sm:pb-6`). Test `tests/cn.test.mjs`. Im Headless-Chrome mit Screenshots geprüft (Jobs, Dashboard, Settings, Detail, Neu; Handy und Desktop).
 - **Committet (`3c76274`):** Fix #7: `jobs/page.tsx` liest die gespeicherten Filter über `useSyncExternalStore` mit Server-Snapshot. Jede Änderung schreibt nur ihr eigenes Feld, damit "Clear all" beide Filter zurücksetzt (`src/lib/filters.ts`, Test `tests/filters.test.mjs`).
 - **Committet (`59120e8`):** Fix #8: `/` leitet auf dem Server mit `redirect("/dashboard")` weiter, statt die 3D-Landingpage zu laden (`src/app/page.tsx`, Test in `tests/pwa.test.mjs`). `src/components/3d/` und die three.js-Pakete sind jetzt ungenutzt, aber noch nicht gelöscht.
-- **Implementiert:** Fix #9: Der Edit-Link auf der Detailseite steckt nicht mehr in einem `<button>` (`src/app/jobs/[id]/page.tsx`). Test `tests/markup.test.mjs` verhindert verschachtelte Links in Buttons im ganzen `src/`.
+- **Committet (`77b27b0`):** Fix #9: Der Edit-Link auf der Detailseite steckt nicht mehr in einem `<button>` (`src/app/jobs/[id]/page.tsx`). Test `tests/markup.test.mjs` verhindert verschachtelte Links in Buttons im ganzen `src/`.
+- **Implementiert:** Fix #10: Status ändern, Follow-up setzen und Job löschen auf der Detailseite melden Fehler per Toast (`withFeedback` in `src/lib/feedback.ts`, Test `tests/feedback.test.mjs`). Schlägt Löschen fehl, bleibt man auf der Seite.
 - **Offen (Phase 0, nach Priorität):**
-  - #10 Status- und Follow-up-Updates ohne `try/catch`
+  - Kontakte und Verlauf auf der Detailseite (hinzufügen/löschen) haben noch keine Fehlermeldung, weil diese Bereiche keinen Toast haben.
   - #11 `next-pwa` ist ungenutzt
   - #12 README und `toDos.md` veraltet
   - Verwaiste Kontakte und Interaktionen aus früheren Löschungen können noch in der Datenbank liegen (vermutet, nicht geprüft).

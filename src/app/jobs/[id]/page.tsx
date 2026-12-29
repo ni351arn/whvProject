@@ -7,6 +7,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowLeft, CalendarDays, Check, Pencil, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
 import { deleteJobWithRelations } from "@/lib/db/jobs";
+import { withFeedback } from "@/lib/feedback";
 import {
   Job,
   JobStatus,
@@ -90,20 +91,26 @@ export default function JobDetailPage() {
       updates.nextFollowUpDate = addDays(undefined, 1);
     }
 
-    await db.jobs.update(id, updates);
-    setToast("Status updated.");
+    await withFeedback(() => db.jobs.update(id, updates), setToast, {
+      success: "Status updated.",
+      failure: "Status could not be saved. Please try again.",
+    });
   }
 
   async function setFollowUp(days: number) {
     const nextDate = addDays(undefined, days);
-    await db.jobs.update(id, { nextFollowUpDate: nextDate, updatedAt: isoNow() });
-    setToast("Follow-up updated.");
+    await withFeedback(() => db.jobs.update(id, { nextFollowUpDate: nextDate, updatedAt: isoNow() }), setToast, {
+      success: "Follow-up updated.",
+      failure: "Follow-up could not be saved. Please try again.",
+    });
   }
 
   async function deleteJob() {
-    await deleteJobWithRelations(db, id);
+    const deleted = await withFeedback(() => deleteJobWithRelations(db, id), setToast, {
+      failure: "The job could not be deleted. Please try again.",
+    });
     setConfirmDelete(false);
-    router.push("/jobs");
+    if (deleted) router.push("/jobs");
   }
 
   return (
