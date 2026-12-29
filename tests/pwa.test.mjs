@@ -46,3 +46,11 @@ test("service worker is registered only in production builds", async () => {
   assert.ok(guard < register, "guard must come before registration");
   assert.match(registration, /\.unregister\(\)/);
 });
+
+test("root page redirects to the dashboard on the server without loading the 3D scene", async () => {
+  const page = await readFile(new URL("src/app/page.tsx", root), "utf8");
+
+  assert.match(page, /redirect\("\/dashboard"\)/);
+  assert.doesNotMatch(page, /"use client"/);
+  assert.doesNotMatch(page, /components\/3d/);
+});
