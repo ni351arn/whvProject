@@ -35,3 +35,14 @@ test("layout connects the offline indicator and service worker", async () => {
   assert.match(layout, /ServiceWorkerRegister/);
   assert.match(registration, /\.register\("\/sw\.js"\)/);
 });
+
+test("service worker is registered only in production builds", async () => {
+  const registration = await readFile(new URL("src/components/ServiceWorkerRegister.tsx", root), "utf8");
+
+  const guard = registration.search(/process\.env\.NODE_ENV !== "production"/);
+  const register = registration.search(/\.register\("\/sw\.js"\)/);
+
+  assert.ok(guard !== -1, "missing production guard");
+  assert.ok(guard < register, "guard must come before registration");
+  assert.match(registration, /\.unregister\(\)/);
+});

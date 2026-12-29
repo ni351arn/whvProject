@@ -27,9 +27,9 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. D
 - Branch `phase-0-stabilisierung`
 - **Committet (`61a906f`):** Backup-Import prüft die Datei mit `parseBackup()` (`src/lib/db/backup.ts`), bevor Daten gelöscht werden. Im Browser getestet: `{}` wird abgelehnt, gültiges Backup wird importiert.
 - **Committet (`11bc4c8`):** Fix #2: Beim Löschen eines Jobs werden auch seine Kontakte und Interaktionen gelöscht, in einer Transaktion (`deleteJobWithRelations` in `src/lib/db/jobs.ts`, Test `tests/jobs.test.mjs`).
-- **Implementiert:** Fix #3: Reset in Settings löscht alle Tabellen in einer Transaktion (`resetAllData` in `src/lib/db/reset.ts`, Test `tests/reset.test.mjs`). Bei einem Fehler bleibt alles erhalten und ein Toast meldet es.
+- **Committet (`d3153a0`):** Fix #3: Reset in Settings löscht alle Tabellen in einer Transaktion (`resetAllData` in `src/lib/db/reset.ts`, Test `tests/reset.test.mjs`). Bei einem Fehler bleibt alles erhalten und ein Toast meldet es.
+- **Implementiert:** Fix #4: Der Service Worker wird nur im Production-Build registriert. Im Dev-Modus werden vorhandene Registrierungen entfernt (`src/components/ServiceWorkerRegister.tsx`, Test in `tests/pwa.test.mjs`).
 - **Offen (Phase 0, nach Priorität):**
-  - #4 Service Worker auch im Dev-Modus aktiv
   - #5 Hydration-Fehler in `OfflineIndicator` und `ThemeProvider` (#7 ähnlich in `jobs/page.tsx`)
   - #6 Demo-Button legt bei jedem Klick doppelte Jobs an
   - #8 `/` lädt die 3D-Szene und leitet dann weiter
