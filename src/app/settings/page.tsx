@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download, ShieldAlert, Upload } from "lucide-react";
 import { parseBackup } from "@/lib/db/backup";
 import { db } from "@/lib/db";
+import { resetAllData } from "@/lib/db/reset";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -94,12 +95,15 @@ export default function SettingsPage() {
   }
 
   async function resetApp() {
-    await db.jobs.clear();
-    await db.contacts.clear();
-    await db.interactions.clear();
-    await db.templates.clear();
-    setConfirmReset(false);
-    setToast("Application data reset.");
+    try {
+      await resetAllData(db);
+      setToast("Application data reset.");
+    } catch (error) {
+      console.error(error);
+      setToast("Reset failed. Your data was not changed.");
+    } finally {
+      setConfirmReset(false);
+    }
   }
 
   return (
