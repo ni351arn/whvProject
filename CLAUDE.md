@@ -23,22 +23,29 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. D
 
 ## Aktueller Stand (30.12.2026)
 
-- **Projektort:** `~/dev/applyflow` (nicht mehr im iCloud-Ordner `~/Documents`). Grund: iCloud hatte über 18.000 Dateien ausgelagert und Konfliktkopien angelegt. `pnpm dev` brauchte dort 63 s zum Start, hier 2,6 s. Der Worktree liegt unter `~/dev/applyflow.worktrees/`. Die alte Kopie in `~/Documents/WHV Projekt/projects/` ist noch nicht gelöscht.
-- Branch `phase-0-stabilisierung`
-- **Committet (`61a906f`):** Backup-Import prüft die Datei mit `parseBackup()` (`src/lib/db/backup.ts`), bevor Daten gelöscht werden. Im Browser getestet: `{}` wird abgelehnt, gültiges Backup wird importiert.
-- **Committet (`11bc4c8`):** Fix #2: Beim Löschen eines Jobs werden auch seine Kontakte und Interaktionen gelöscht, in einer Transaktion (`deleteJobWithRelations` in `src/lib/db/jobs.ts`, Test `tests/jobs.test.mjs`).
-- **Committet (`d3153a0`):** Fix #3: Reset in Settings löscht alle Tabellen in einer Transaktion (`resetAllData` in `src/lib/db/reset.ts`, Test `tests/reset.test.mjs`). Bei einem Fehler bleibt alles erhalten und ein Toast meldet es.
-- **Committet (`6cd513f`):** Fix #4: Der Service Worker wird nur im Production-Build registriert. Im Dev-Modus werden vorhandene Registrierungen entfernt (`src/components/ServiceWorkerRegister.tsx`, Test in `tests/pwa.test.mjs`).
-- **Committet (`20eff20`):** Fix #5: `OfflineIndicator` und `ThemeProvider` lesen Browser-Werte über `useSyncExternalStore` mit Server-Snapshot, damit Server-HTML und erster Client-Render übereinstimmen. Theme-Logik in `src/lib/theme.ts`, Tests in `tests/hydration.test.mjs`.
-- **Committet (`2804b94`):** Fix #6: Der Demo-Button legt Demo-Jobs nur bei leerer Job-Liste an und Vorlagen nur, wenn keine existieren, in einer Transaktion (`seedIfEmpty` in `src/lib/db/seed.ts`, Test `tests/seed.test.mjs`).
-- **Committet (`dcbe77b`):** UI-Fix Abstände: `cn()` (`src/lib/cn.ts`) nutzt `tailwind-merge`, damit Klassen der Seite die Standardklassen der Komponenten überschreiben. Vorher galten beide, dadurch klebte der Text oben am Rand fast jeder Box, und auf dem Handy waren zwei Demo-Buttons sichtbar. `CardContent` setzt kein `pt-0` mehr (`px-5 pb-5 sm:px-6 sm:pb-6`). Test `tests/cn.test.mjs`. Im Headless-Chrome mit Screenshots geprüft (Jobs, Dashboard, Settings, Detail, Neu; Handy und Desktop).
-- **Committet (`3c76274`):** Fix #7: `jobs/page.tsx` liest die gespeicherten Filter über `useSyncExternalStore` mit Server-Snapshot. Jede Änderung schreibt nur ihr eigenes Feld, damit "Clear all" beide Filter zurücksetzt (`src/lib/filters.ts`, Test `tests/filters.test.mjs`).
-- **Committet (`59120e8`):** Fix #8: `/` leitet auf dem Server mit `redirect("/dashboard")` weiter, statt die 3D-Landingpage zu laden (`src/app/page.tsx`, Test in `tests/pwa.test.mjs`). `src/components/3d/` und die three.js-Pakete sind jetzt ungenutzt, aber noch nicht gelöscht.
-- **Committet (`77b27b0`):** Fix #9: Der Edit-Link auf der Detailseite steckt nicht mehr in einem `<button>` (`src/app/jobs/[id]/page.tsx`). Test `tests/markup.test.mjs` verhindert verschachtelte Links in Buttons im ganzen `src/`.
-- **Committet (`56fca7a`):** Fix #10: Status ändern, Follow-up setzen und Job löschen auf der Detailseite melden Fehler per Toast (`withFeedback` in `src/lib/feedback.ts`, Test `tests/feedback.test.mjs`). Schlägt Löschen fehl, bleibt man auf der Seite.
-- **Implementiert:** Fix #11: Das ungenutzte Paket `next-pwa` ist entfernt. Die App nutzt ihren eigenen `public/sw.js` (Test in `tests/pwa.test.mjs`).
-- **Offen (Phase 0, nach Priorität):**
-  - Kontakte und Verlauf auf der Detailseite (hinzufügen/löschen) haben noch keine Fehlermeldung, weil diese Bereiche keinen Toast haben.
-  - #12 README und `toDos.md` veraltet
+- **Projektort:** `~/dev/applyflow`, Worktree unter `~/dev/applyflow.worktrees/`. Nicht mehr im iCloud-Ordner `~/Documents`: iCloud hatte Dateien ausgelagert und Konfliktkopien angelegt, `pnpm dev` brauchte dort 63 s statt 2,6 s. Die alte Kopie in `~/Documents/WHV Projekt/projects/` ist noch nicht gelöscht.
+- **Branch** `phase-0-stabilisierung`. Phase 0 (Stabilisierung) ist abgeschlossen, noch nicht nach `main` gemergt.
+- **Phase 0, committet** (Details in den Commit-Nachrichten):
+
+  | Commit | Fix |
+  |---|---|
+  | `61a906f` | Backup-Import prüft die Datei vor dem Löschen (`src/lib/db/backup.ts`) |
+  | `11bc4c8` | Job löschen entfernt auch Kontakte und Verlauf (`src/lib/db/jobs.ts`) |
+  | `d3153a0` | Reset in einer Transaktion (`src/lib/db/reset.ts`) |
+  | `6cd513f` | Service Worker nur im Production-Build |
+  | `20eff20` | Hydration: Theme und Offline-Hinweis (`src/lib/theme.ts`) |
+  | `2804b94` | Demo-Button nur bei leerer Job-Liste (`src/lib/db/seed.ts`) |
+  | `dcbe77b` | `cn()` mit `tailwind-merge`, `CardContent` ohne `pt-0` |
+  | `3c76274` | Hydration: gespeicherte Filter auf `/jobs` (`src/lib/filters.ts`) |
+  | `59120e8` | `/` leitet auf dem Server zum Dashboard weiter |
+  | `77b27b0` | Kein Link mehr in einem Button (Edit auf der Detailseite) |
+  | `56fca7a` | Fehlermeldungen beim Speichern auf der Detailseite (`src/lib/feedback.ts`) |
+  | `bcc206d` | Ungenutztes `next-pwa` entfernt |
+
+- **Implementiert:** #12: README neu, `toDos.md` als historisch markiert, dieser Stand gekürzt.
+- **Offen:**
+  - Kontakte und Verlauf auf der Detailseite (hinzufügen und löschen) haben noch keine Fehlermeldung, weil diese Bereiche keinen Toast haben.
+  - `src/components/3d/` und die three.js-Pakete sind ungenutzt, aber noch nicht gelöscht (Entscheidung offen).
   - Verwaiste Kontakte und Interaktionen aus früheren Löschungen können noch in der Datenbank liegen (vermutet, nicht geprüft).
   - `parseBackup` verlangt `tags`: Prüfen, ob ältere Exporte ohne `tags` abgelehnt werden.
+  - Im Browser nur teilweise getestet: Die Fehlerfälle (#3, #10) sind nur durch Unit-Tests abgedeckt.
