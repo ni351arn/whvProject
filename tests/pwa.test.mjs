@@ -54,3 +54,11 @@ test("root page redirects to the dashboard on the server without loading the 3D 
   assert.doesNotMatch(page, /"use client"/);
   assert.doesNotMatch(page, /components\/3d/);
 });
+
+test("the app uses its own public/sw.js and no service worker generator", async () => {
+  const pkg = JSON.parse(await readFile(new URL("package.json", root), "utf8"));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+
+  assert.equal(deps["next-pwa"], undefined);
+  assert.equal(deps["@ducanh2912/next-pwa"], undefined);
+});
