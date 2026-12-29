@@ -1,8 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-
-type Theme = "light" | "dark" | "system";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import { parseTheme, resolveTheme, THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
 
 type ThemeContextValue = {
   theme: Theme;
@@ -12,30 +11,49 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+// The server has no localStorage or matchMedia. useSyncExternalStore renders the
+// server snapshot during hydration and switches to the browser value afterwards,
+// so the server HTML and the first client render always match.
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(callback: () => void) {
+  themeListeners.add(callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    themeListeners.delete(callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function readTheme(): Theme {
+  return parseTheme(localStorage.getItem(THEME_STORAGE_KEY));
+}
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function subscribeSystemDark(callback: () => void) {
+  const media = window.matchMedia(DARK_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function readSystemDark() {
+  return window.matchMedia(DARK_QUERY).matches;
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === "undefined") return "system";
-    const saved = localStorage.getItem("applyflow-theme") as Theme | null;
-    return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
-  });
-  const [systemDark, setSystemDark] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(prefers-color-scheme: dark)").matches : false,
-  );
-  const resolvedTheme: "light" | "dark" = theme === "system" ? (systemDark ? "dark" : "light") : theme;
+  const theme = useSyncExternalStore<Theme>(subscribeTheme, readTheme, () => "system");
+  const systemDark = useSyncExternalStore(subscribeSystemDark, readSystemDark, () => false);
+  const resolvedTheme = resolveTheme(theme, systemDark);
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
-
     document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
     document.documentElement.style.colorScheme = resolvedTheme;
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
   }, [resolvedTheme]);
 
   function setTheme(nextTheme: Theme) {
-    setThemeState(nextTheme);
-    localStorage.setItem("applyflow-theme", nextTheme);
+    localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    themeListeners.forEach((listener) => listener());
   }
 
   return (

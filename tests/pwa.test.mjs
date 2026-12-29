@@ -35,3 +35,30 @@ test("layout connects the offline indicator and service worker", async () => {
   assert.match(layout, /ServiceWorkerRegister/);
   assert.match(registration, /\.register\("\/sw\.js"\)/);
 });
+
+test("service worker is registered only in production builds", async () => {
+  const registration = await readFile(new URL("src/components/ServiceWorkerRegister.tsx", root), "utf8");
+
+  const guard = registration.search(/process\.env\.NODE_ENV !== "production"/);
+  const register = registration.search(/\.register\("\/sw\.js"\)/);
+
+  assert.ok(guard !== -1, "missing production guard");
+  assert.ok(guard < register, "guard must come before registration");
+  assert.match(registration, /\.unregister\(\)/);
+});
+
+test("root page redirects to the dashboard on the server without loading the 3D scene", async () => {
+  const page = await readFile(new URL("src/app/page.tsx", root), "utf8");
+
+  assert.match(page, /redirect\("\/dashboard"\)/);
+  assert.doesNotMatch(page, /"use client"/);
+  assert.doesNotMatch(page, /components\/3d/);
+});
+
+test("the app uses its own public/sw.js and no service worker generator", async () => {
+  const pkg = JSON.parse(await readFile(new URL("package.json", root), "utf8"));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+
+  assert.equal(deps["next-pwa"], undefined);
+  assert.equal(deps["@ducanh2912/next-pwa"], undefined);
+});

@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { Job, JobStatus, Template } from "@/lib/domain/types";
 import { generateId } from "@/lib/utils";
+import { seedIfEmpty } from "@/lib/db/seed";
 
 function isoNow() {
   return new Date().toISOString();
@@ -15,10 +16,8 @@ function isoDatePlusDays(days: number) {
 export async function seedDemoJobs() {
   const now = isoNow();
 
-  // 1. Seed Templates (if empty)
-  const templateCount = await db.templates.count();
-  if (templateCount === 0) {
-    const templates: Template[] = [
+  // 1. Demo templates (added only if there are none)
+  const templates: Template[] = [
       {
         id: generateId(),
         title: "Initial Application (Email)",
@@ -41,10 +40,8 @@ export async function seedDemoJobs() {
         createdAt: now,
       }
     ];
-    await db.templates.bulkAdd(templates);
-  }
 
-  // 2. Seed Jobs
+  // 2. Demo jobs (added only if the job list is empty)
   const demo: Job[] = [
     {
       id: generateId(),
@@ -108,6 +105,10 @@ export async function seedDemoJobs() {
     },
   ];
 
-  await db.jobs.bulkAdd(demo);
-  alert("Added demo jobs & templates!");
+  const { jobsAdded, templatesAdded } = await seedIfEmpty(db, demo, templates);
+
+  if (jobsAdded && templatesAdded) alert("Added demo jobs & templates!");
+  else if (jobsAdded) alert("Added demo jobs!");
+  else if (templatesAdded) alert("Added demo templates. Demo jobs are only added when the job list is empty.");
+  else alert("Demo jobs are only added when the job list is empty.");
 }

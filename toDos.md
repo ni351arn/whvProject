@@ -1,5 +1,7 @@
 # ApplyFlow – WHV Application CRM (MVP Plan)
 
+> **Historisch:** Das ist der ursprüngliche MVP-Plan vom Januar 2026. Er wird nicht mehr gepflegt. Den aktuellen Stand findest du in `CLAUDE.md`, die geplante UI-Überarbeitung in `UI_REDESIGN_PLAN.md`.
+
 **Offline-first, mobile-friendly PWA (English UI)**  
 **Created:** 2026-01-26
 

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowLeft, CalendarDays, Check, Pencil, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
+import { deleteJobWithRelations } from "@/lib/db/jobs";
+import { withFeedback } from "@/lib/feedback";
 import {
   Job,
   JobStatus,
@@ -89,20 +91,26 @@ export default function JobDetailPage() {
       updates.nextFollowUpDate = addDays(undefined, 1);
     }
 
-    await db.jobs.update(id, updates);
-    setToast("Status updated.");
+    await withFeedback(() => db.jobs.update(id, updates), setToast, {
+      success: "Status updated.",
+      failure: "Status could not be saved. Please try again.",
+    });
   }
 
   async function setFollowUp(days: number) {
     const nextDate = addDays(undefined, days);
-    await db.jobs.update(id, { nextFollowUpDate: nextDate, updatedAt: isoNow() });
-    setToast("Follow-up updated.");
+    await withFeedback(() => db.jobs.update(id, { nextFollowUpDate: nextDate, updatedAt: isoNow() }), setToast, {
+      success: "Follow-up updated.",
+      failure: "Follow-up could not be saved. Please try again.",
+    });
   }
 
   async function deleteJob() {
-    await db.jobs.delete(id);
+    const deleted = await withFeedback(() => deleteJobWithRelations(db, id), setToast, {
+      failure: "The job could not be deleted. Please try again.",
+    });
     setConfirmDelete(false);
-    router.push("/jobs");
+    if (deleted) router.push("/jobs");
   }
 
   return (
@@ -128,14 +136,12 @@ export default function JobDetailPage() {
               </p>
             </div>
             <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto">
-                <Link
-                  href={`/jobs/${id}/edit`}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-accent sm:w-auto"
-                >
-                  <Pencil className="size-4" /> Edit
-                </Link>
-              </Button>
+              <Link
+                href={`/jobs/${id}/edit`}
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-soft transition-colors hover:bg-accent sm:w-auto"
+              >
+                <Pencil className="size-4" /> Edit
+              </Link>
               <Button variant="destructive" onClick={() => setConfirmDelete(true)} className="w-full sm:w-auto">
                 <Trash2 className="size-4" /> Delete
               </Button>

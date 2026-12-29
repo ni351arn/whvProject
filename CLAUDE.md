@@ -1,0 +1,51 @@
+# ApplyPilot AI (bisher ApplyFlow)
+
+Antworte auf Deutsch und erkläre in kleinen Schritten.
+
+## Projektregeln
+
+- **Backend:** Supabase wird das Backend. Die Migration des Next.js-Projekts läuft schrittweise als Hybrid: Dexie (IndexedDB, `src/lib/db/`) bleibt in Betrieb, bis der jeweilige Teil auf Supabase umgezogen ist.
+- **Approval-first:** Keine Bewerbung wird ohne ausdrückliche Freigabe der Nutzerin oder des Nutzers versendet oder eingereicht.
+- **Bestehendes erhalten:** Funktionen, die schon funktionieren, dürfen nicht kaputtgehen. Ändere so wenig wie möglich.
+- **Erst prüfen, dann ändern:** Lies den echten Code (und `git status` / `git diff`), bevor du etwas änderst.
+- **Klar benennen:** Unterscheide in Berichten immer zwischen *implementiert*, *beobachtet* (selbst ausgeführt oder gesehen), *geplant* und *offen*.
+- **Git:** Committe und pushe nur, wenn das ausdrücklich gewünscht ist. Zeig die Änderungen vorher.
+
+## Befehle
+
+- `pnpm dev`: Entwicklungsserver auf http://localhost:3000
+- `pnpm test`: Tests mit `node --test tests/*.test.mjs`
+- `pnpm check`: Tests, dann ESLint (`--max-warnings=0`, schon eine Warnung lässt den Lauf scheitern), dann Build. Vor jedem Commit muss dieser Befehl grün sein.
+
+## Stack
+
+Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. Die Domain-Typen liegen in `src/lib/domain/types`.
+
+## Aktueller Stand (30.12.2026)
+
+- **Projektort:** `~/dev/applyflow`, Worktree unter `~/dev/applyflow.worktrees/`. Nicht mehr im iCloud-Ordner `~/Documents`: iCloud hatte Dateien ausgelagert und Konfliktkopien angelegt, `pnpm dev` brauchte dort 63 s statt 2,6 s. Die alte Kopie in `~/Documents/WHV Projekt/projects/` ist noch nicht gelöscht.
+- **Branch** `phase-0-stabilisierung`. Phase 0 (Stabilisierung) ist abgeschlossen, noch nicht nach `main` gemergt.
+- **Phase 0, committet** (Details in den Commit-Nachrichten):
+
+  | Commit | Fix |
+  |---|---|
+  | `61a906f` | Backup-Import prüft die Datei vor dem Löschen (`src/lib/db/backup.ts`) |
+  | `11bc4c8` | Job löschen entfernt auch Kontakte und Verlauf (`src/lib/db/jobs.ts`) |
+  | `d3153a0` | Reset in einer Transaktion (`src/lib/db/reset.ts`) |
+  | `6cd513f` | Service Worker nur im Production-Build |
+  | `20eff20` | Hydration: Theme und Offline-Hinweis (`src/lib/theme.ts`) |
+  | `2804b94` | Demo-Button nur bei leerer Job-Liste (`src/lib/db/seed.ts`) |
+  | `dcbe77b` | `cn()` mit `tailwind-merge`, `CardContent` ohne `pt-0` |
+  | `3c76274` | Hydration: gespeicherte Filter auf `/jobs` (`src/lib/filters.ts`) |
+  | `59120e8` | `/` leitet auf dem Server zum Dashboard weiter |
+  | `77b27b0` | Kein Link mehr in einem Button (Edit auf der Detailseite) |
+  | `56fca7a` | Fehlermeldungen beim Speichern auf der Detailseite (`src/lib/feedback.ts`) |
+  | `bcc206d` | Ungenutztes `next-pwa` entfernt |
+
+- **Implementiert:** #12: README neu, `toDos.md` als historisch markiert, dieser Stand gekürzt.
+- **Offen:**
+  - Kontakte und Verlauf auf der Detailseite (hinzufügen und löschen) haben noch keine Fehlermeldung, weil diese Bereiche keinen Toast haben.
+  - `src/components/3d/` und die three.js-Pakete sind ungenutzt, aber noch nicht gelöscht (Entscheidung offen).
+  - Verwaiste Kontakte und Interaktionen aus früheren Löschungen können noch in der Datenbank liegen (vermutet, nicht geprüft).
+  - `parseBackup` verlangt `tags`: Prüfen, ob ältere Exporte ohne `tags` abgelehnt werden.
+  - Im Browser nur teilweise getestet: Die Fehlerfälle (#3, #10) sind nur durch Unit-Tests abgedeckt.

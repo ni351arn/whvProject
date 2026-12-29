@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -16,6 +16,7 @@ import {
 import { db } from "@/lib/db";
 import { seedDemoJobs } from "@/lib/db/demo";
 import { Job, JobStatus } from "@/lib/domain/types";
+import { FILTERS_STORAGE_KEY, mergeFilters, parseFilters, type QuickFilter, type StoredFilters } from "@/lib/filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,7 +54,35 @@ function getLocalDateString() {
   return `${year}-${month}-${day}`;
 }
 
-type QuickFilter = "ALL" | "OVERDUE" | "UPCOMING" | "NO_FOLLOW_UP";
+const JOB_STATUSES = Object.values(JobStatus);
+
+// Saved filters live in localStorage. useSyncExternalStore renders the server snapshot
+// (no saved filters) during hydration and the saved value right after, so the HTML matches.
+const filterListeners = new Set<() => void>();
+
+function subscribeFilters(callback: () => void) {
+  filterListeners.add(callback);
+  return () => {
+    filterListeners.delete(callback);
+  };
+}
+
+function readStoredFilters() {
+  try {
+    return localStorage.getItem(FILTERS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveFilters(patch: Partial<StoredFilters<JobStatus>>) {
+  try {
+    localStorage.setItem(FILTERS_STORAGE_KEY, mergeFilters(readStoredFilters(), JOB_STATUSES, patch));
+  } catch {
+    // storage unavailable: filters just are not remembered
+  }
+  filterListeners.forEach((listener) => listener());
+}
 
 export default function JobsPage() {
   const jobs = useLiveQuery(() => db.jobs.toArray()) ?? EMPTY_JOBS;
@@ -63,34 +92,11 @@ export default function JobsPage() {
   
   // Persistable filters
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<JobStatus | "ALL">(() => {
-    if (typeof window === "undefined") return "ALL";
-    try {
-      const parsed = JSON.parse(localStorage.getItem("applyflow_filters") ?? "{}") as { status?: JobStatus | "ALL" };
-      return parsed.status === "ALL" || (parsed.status && Object.values(JobStatus).includes(parsed.status))
-        ? parsed.status
-        : "ALL";
-    } catch {
-      return "ALL";
-    }
-  });
+  const storedFilters = useSyncExternalStore(subscribeFilters, readStoredFilters, () => null);
+  const { status, quickFilter } = useMemo(() => parseFilters(storedFilters, JOB_STATUSES), [storedFilters]);
+  const setStatus = (next: JobStatus | "ALL") => saveFilters({ status: next });
+  const setQuickFilter = (next: QuickFilter) => saveFilters({ quickFilter: next });
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>(() => {
-    if (typeof window === "undefined") return "ALL";
-    try {
-      const parsed = JSON.parse(localStorage.getItem("applyflow_filters") ?? "{}") as { quickFilter?: QuickFilter };
-      return parsed.quickFilter && ["ALL", "OVERDUE", "UPCOMING", "NO_FOLLOW_UP"].includes(parsed.quickFilter)
-        ? parsed.quickFilter
-        : "ALL";
-    } catch {
-      return "ALL";
-    }
-  });
-
-  // Save filters on change
-  useEffect(() => {
-    localStorage.setItem("applyflow_filters", JSON.stringify({ status, quickFilter }));
-  }, [status, quickFilter]);
 
 
   // -- Derived Data --
