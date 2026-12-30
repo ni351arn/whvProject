@@ -47,8 +47,8 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. D
   - [x] 4. `data-scroll-behavior="smooth"` an `<html>` (`src/app/layout.tsx`, Test `tests/shell.test.mjs`), committet `05f1ce1`
   - [x] 2. Doppelter Abstand unten: `pb-28` aus den 8 `<main>` der 6 Seiten entfernt, nur der body reserviert Platz für die Bottom-Navigation (Test in `tests/shell.test.mjs`), committet `126aa36`
   - [x] 3. Kein Aufblitzen des hellen Themes: `THEME_INIT_SCRIPT` (`src/lib/theme.ts`) läuft inline im `<head>` und setzt `dark` vor dem ersten Zeichnen. Der Effect im `ThemeProvider` liest jetzt die Browser-Werte, damit die Hydration die Klasse nicht kurz entfernt. Tests in `tests/hydration.test.mjs` und `tests/shell.test.mjs`. Committet `b786d22`. Im Browser nicht gesehen.
-  - [x] 3b. `@custom-variant dark` in `globals.css`: `dark:`-Klassen folgen jetzt der Klasse `.dark` (App-Wahl), nicht mehr dem System. Test in `tests/shell.test.mjs`. Implementiert, noch nicht committet.
-  - [ ] 5. Feste Farben in `src/app/jobs/[id]/page.tsx` (Vorlagen, Kontakte, Verlauf) auf Tokens umstellen
+  - [x] 3b. `@custom-variant dark` in `globals.css`: `dark:`-Klassen folgen jetzt der Klasse `.dark` (App-Wahl), nicht mehr dem System. Test in `tests/shell.test.mjs`. Committet `ee6cd82`.
+  - [x] 5. Feste Farben in `src/app/jobs/[id]/page.tsx` (Vorlagen, Kontakte, Verlauf) auf Tokens umgestellt (11 Stellen, keine `dark:`-Klassen mehr). Test in `tests/shell.test.mjs`. Implementiert, noch nicht committet. Im Browser nicht gesehen.
   - [ ] 1. Theme-Umschalter (Variante b): fixen Button oben rechts entfernen, Wahl Hell/Dunkel/System in `/settings`
   - [ ] 6. `UI_REDESIGN_PLAN.md`: Phase 1 als teilweise erledigt markieren
 - **Offen:**

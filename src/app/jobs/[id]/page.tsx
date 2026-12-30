@@ -329,14 +329,14 @@ function TemplatesSection({ job }: { job: Job }) {
   if (templates.length === 0) return null;
 
   return (
-    <section className="rounded-xl bg-gray-50 p-4 dark:bg-gray-900 border">
+    <section className="rounded-xl bg-muted p-4 border">
       <h2 className="mb-3 text-lg font-semibold">Message Templates</h2>
       
       <div className="space-y-3">
         <div>
            <label className="text-xs font-medium opacity-70">1. Choose Template</label>
            <select 
-             className="w-full rounded border p-2 text-sm bg-white dark:bg-black"
+             className="w-full rounded border p-2 text-sm bg-background"
              value={selectedTemplateId}
              onChange={(e) => setSelectedTemplateId(e.target.value)}
            >
@@ -351,7 +351,7 @@ function TemplatesSection({ job }: { job: Job }) {
             <div>
               <label className="text-xs font-medium opacity-70">2. Choose Contact (for {"{{name}}"})</label>
               <select 
-                className="w-full rounded border p-2 text-sm bg-white dark:bg-black"
+                className="w-full rounded border p-2 text-sm bg-background"
                 value={selectedContactId}
                 onChange={(e) => setSelectedContactId(e.target.value)}
               >
@@ -365,12 +365,12 @@ function TemplatesSection({ job }: { job: Job }) {
 
         {preview && (
           <div className="space-y-2">
-            <div className="relative rounded border bg-white p-3 text-sm dark:bg-black">
+            <div className="relative rounded border bg-background p-3 text-sm">
               <pre className="whitespace-pre-wrap font-sans">{preview}</pre>
             </div>
             <button 
               onClick={copyAndLog}
-              className="w-full rounded-xl bg-black py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-white dark:text-black"
+              className="w-full rounded-xl bg-foreground py-2 text-sm font-medium text-background hover:opacity-90"
             >
               Copy & Log Interaction
             </button>
@@ -444,7 +444,7 @@ function ContactsSection({ jobId }: { jobId: string }) {
        </div>
 
        {isAdding && (
-         <form onSubmit={onAdd} className="mb-4 space-y-2 rounded-xl border p-3 bg-gray-50 dark:bg-gray-900">
+         <form onSubmit={onAdd} className="mb-4 space-y-2 rounded-xl border p-3 bg-muted">
             <input 
               className="w-full rounded border px-2 py-1 text-sm mb-2" 
               placeholder="Name *" 
@@ -469,7 +469,7 @@ function ContactsSection({ jobId }: { jobId: string }) {
                 value={handle} onChange={e => setHandle(e.target.value)} 
                 />
             </div>
-            <button className="w-full rounded bg-black py-1 text-sm text-white dark:bg-white dark:text-black">Save Contact</button>
+            <button className="w-full rounded bg-foreground py-1 text-sm text-background">Save Contact</button>
          </form>
        )}
 
@@ -566,7 +566,7 @@ function InteractionsSection({ jobId }: { jobId: string }) {
        </div>
 
        {isAdding && (
-         <form onSubmit={onAdd} className="mb-4 space-y-2 rounded-xl border p-3 bg-gray-50 dark:bg-gray-900">
+         <form onSubmit={onAdd} className="mb-4 space-y-2 rounded-xl border p-3 bg-muted">
             <div className="flex gap-2 mb-2">
               <input 
                 type="date"
@@ -591,17 +591,17 @@ function InteractionsSection({ jobId }: { jobId: string }) {
               rows={2}
               value={notes} onChange={e => setNotes(e.target.value)} 
             />
-            <button className="w-full rounded bg-black py-1 text-sm text-white dark:bg-white dark:text-black">Save Log</button>
+            <button className="w-full rounded bg-foreground py-1 text-sm text-background">Save Log</button>
          </form>
        )}
 
-       <div className="relative border-l-2 border-gray-100 dark:border-gray-800 ml-3 space-y-6">
+       <div className="relative border-l-2 border-border ml-3 space-y-6">
          {interactions.length === 0 && !isAdding && (
             <p className="ml-4 text-sm opacity-50">No interactions yet.</p>
          )}
          {interactions.map(i => (
            <div key={i.id} className="relative ml-4">
-              <div className="absolute -left-[21px] mt-1.5 h-3 w-3 rounded-full border border-white bg-gray-300 dark:border-black dark:bg-gray-700"></div>
+              <div className="absolute -left-[21px] mt-1.5 h-3 w-3 rounded-full border border-background bg-muted-foreground/40"></div>
               <div className="group text-sm">
                 <div className="flex justify-between">
                   <span className="font-semibold opacity-80">{i.date} · {i.type}</span>

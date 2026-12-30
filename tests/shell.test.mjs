@@ -51,3 +51,13 @@ test("dark: utilities follow the .dark class, not the OS setting", async () => {
   const css = await read("app/globals.css");
   assert.match(css, /@custom-variant dark \(&:where\(\.dark, \.dark \*\)\);/);
 });
+
+// The job detail page uses design tokens (bg-muted, bg-background, ...) so it
+// follows both themes. Fixed palette colors and manual dark: overrides drift.
+test("job detail page uses theme tokens instead of fixed colors", async () => {
+  const source = await read("app/jobs/[id]/page.tsx");
+  const fixed = source.match(
+    /\b(bg|text|border)-(white|black|(gray|slate|zinc|neutral)-\d+)\b|\bdark:[\w-]+/g,
+  );
+  assert.equal(fixed, null);
+});
