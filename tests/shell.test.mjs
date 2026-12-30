@@ -35,3 +35,12 @@ test("only the body reserves space for the BottomNav, not each page", async () =
   }
   assert.deepEqual(offenders, []);
 });
+
+// Without this script a saved dark theme flashes light until React hydrates.
+test("layout runs THEME_INIT_SCRIPT inside <head>", async () => {
+  const layout = await read("app/layout.tsx");
+  assert.match(
+    layout,
+    /<head>\s*<script dangerouslySetInnerHTML=\{\{ __html: THEME_INIT_SCRIPT \}\} \/>\s*<\/head>/,
+  );
+});

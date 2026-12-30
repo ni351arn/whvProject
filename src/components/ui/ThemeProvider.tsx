@@ -46,9 +46,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemDark = useSyncExternalStore(subscribeSystemDark, readSystemDark, () => false);
   const resolvedTheme = resolveTheme(theme, systemDark);
 
+  // Read the browser values here, not resolvedTheme: during hydration
+  // resolvedTheme is still the server snapshot ("light") and would undo the
+  // class that THEME_INIT_SCRIPT already set.
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
-    document.documentElement.style.colorScheme = resolvedTheme;
+    const actual = resolveTheme(readTheme(), readSystemDark());
+    document.documentElement.classList.toggle("dark", actual === "dark");
+    document.documentElement.style.colorScheme = actual;
   }, [resolvedTheme]);
 
   function setTheme(nextTheme: Theme) {
