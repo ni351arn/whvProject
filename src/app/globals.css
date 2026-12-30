@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: utilities follow the .dark class set by the app, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: 248 250 252;
   --foreground: 15 23 42;

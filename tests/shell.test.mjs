@@ -44,3 +44,10 @@ test("layout runs THEME_INIT_SCRIPT inside <head>", async () => {
     /<head>\s*<script dangerouslySetInnerHTML=\{\{ __html: THEME_INIT_SCRIPT \}\} \/>\s*<\/head>/,
   );
 });
+
+// Tailwind 4 bases dark: on prefers-color-scheme by default. The app toggles
+// the .dark class instead, so dark: utilities must follow that class.
+test("dark: utilities follow the .dark class, not the OS setting", async () => {
+  const css = await read("app/globals.css");
+  assert.match(css, /@custom-variant dark \(&:where\(\.dark, \.dark \*\)\);/);
+});

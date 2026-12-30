@@ -46,12 +46,12 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. D
 - **Phase 1** (Design-Tokens und globale Shell, `UI_REDESIGN_PLAN.md` ab Zeile 228). Schon vorhanden: Farb-Tokens hell/dunkel, Radien, Schatten, Fokus-Rahmen, Lucide-Icons in der Bottom-Navigation. Reihenfolge:
   - [x] 4. `data-scroll-behavior="smooth"` an `<html>` (`src/app/layout.tsx`, Test `tests/shell.test.mjs`), committet `05f1ce1`
   - [x] 2. Doppelter Abstand unten: `pb-28` aus den 8 `<main>` der 6 Seiten entfernt, nur der body reserviert Platz für die Bottom-Navigation (Test in `tests/shell.test.mjs`), committet `126aa36`
-  - [x] 3. Kein Aufblitzen des hellen Themes: `THEME_INIT_SCRIPT` (`src/lib/theme.ts`) läuft inline im `<head>` und setzt `dark` vor dem ersten Zeichnen. Der Effect im `ThemeProvider` liest jetzt die Browser-Werte, damit die Hydration die Klasse nicht kurz entfernt. Tests in `tests/hydration.test.mjs` und `tests/shell.test.mjs`. Implementiert, noch nicht committet. Im Browser nicht gesehen.
+  - [x] 3. Kein Aufblitzen des hellen Themes: `THEME_INIT_SCRIPT` (`src/lib/theme.ts`) läuft inline im `<head>` und setzt `dark` vor dem ersten Zeichnen. Der Effect im `ThemeProvider` liest jetzt die Browser-Werte, damit die Hydration die Klasse nicht kurz entfernt. Tests in `tests/hydration.test.mjs` und `tests/shell.test.mjs`. Committet `b786d22`. Im Browser nicht gesehen.
+  - [x] 3b. `@custom-variant dark` in `globals.css`: `dark:`-Klassen folgen jetzt der Klasse `.dark` (App-Wahl), nicht mehr dem System. Test in `tests/shell.test.mjs`. Implementiert, noch nicht committet.
   - [ ] 5. Feste Farben in `src/app/jobs/[id]/page.tsx` (Vorlagen, Kontakte, Verlauf) auf Tokens umstellen
   - [ ] 1. Theme-Umschalter (Variante b): fixen Button oben rechts entfernen, Wahl Hell/Dunkel/System in `/settings`
   - [ ] 6. `UI_REDESIGN_PLAN.md`: Phase 1 als teilweise erledigt markieren
 - **Offen:**
-  - `globals.css` hat kein `@custom-variant dark`. Tailwind 4 nimmt für `dark:`-Klassen dann `prefers-color-scheme`, also das System, nicht die App-Wahl. Die Tokens folgen dagegen der Klasse `.dark`. Betrifft 16 `dark:`-Klassen (beobachtet im Code, Auswirkung im Browser nicht geprüft). Hängt mit Punkt 5 und 1 zusammen.
   - Kontakte und Verlauf auf der Detailseite (hinzufügen und löschen) haben noch keine Fehlermeldung, weil diese Bereiche keinen Toast haben.
   - `src/components/3d/` und die three.js-Pakete sind ungenutzt, aber noch nicht gelöscht (Entscheidung offen).
   - Verwaiste Kontakte und Interaktionen aus früheren Löschungen können noch in der Datenbank liegen (vermutet, nicht geprüft).
