@@ -54,7 +54,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-5xl space-y-8 px-4 pt-6 sm:px-6 lg:px-8">
       <header className="motion-safe:animate-[fade-slide-in_420ms_ease-out_both]">
         <Card className="overflow-hidden border-border/70 bg-card/70">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.14),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(196,181,253,0.08),transparent_32%)]" />

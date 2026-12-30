@@ -14,3 +14,24 @@ test("<html> declares data-scroll-behavior when CSS uses smooth scrolling", asyn
     assert.match(layout, /<html\b[^>]*data-scroll-behavior="smooth"/);
   }
 });
+
+// The body in layout.tsx already reserves room for the fixed BottomNav.
+// A page <main> with its own large bottom padding doubles that gap.
+test("only the body reserves space for the BottomNav, not each page", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const layout = await read("app/layout.tsx");
+  assert.match(layout, /<body\b[^>]*pb-\[calc\([^\]]*safe-area-inset-bottom\)+\]/);
+
+  const appDir = new URL("../src/app/", import.meta.url);
+  const entries = await readdir(appDir, { withFileTypes: true, recursive: true });
+  const offenders = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || entry.name !== "page.tsx") continue;
+    const file = `${entry.parentPath ?? entry.path}/${entry.name}`;
+    const source = await readFile(file, "utf8");
+    for (const [, classes] of source.matchAll(/<main\b[^>]*className="([^"]*)"/g)) {
+      if (/(^|\s)pb-/.test(classes)) offenders.push(file);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});

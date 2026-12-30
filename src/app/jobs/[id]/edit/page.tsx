@@ -133,7 +133,7 @@ export default function EditJobPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 lg:px-8">
         <Skeleton className="mb-5 h-5 w-28" />
         <Card>
           <CardHeader>
@@ -154,7 +154,7 @@ export default function EditJobPage() {
 
   if (!job) {
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 lg:px-8">
         <Card className="border-dashed">
           <CardContent className="flex min-h-52 flex-col items-center justify-center text-center">
             <h1 className="text-xl font-semibold">Job not found</h1>
@@ -174,7 +174,7 @@ export default function EditJobPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 lg:px-8">
       <div className="mb-5">
         <Link
           href={`/jobs/${id}`}

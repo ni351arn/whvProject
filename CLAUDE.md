@@ -44,8 +44,8 @@ Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind 4, Dexie 4. D
   | `71b4fe1` | #12: README neu, `toDos.md` historisch, Stand gekürzt |
 
 - **Phase 1** (Design-Tokens und globale Shell, `UI_REDESIGN_PLAN.md` ab Zeile 228). Schon vorhanden: Farb-Tokens hell/dunkel, Radien, Schatten, Fokus-Rahmen, Lucide-Icons in der Bottom-Navigation. Reihenfolge:
-  - [x] 4. `data-scroll-behavior="smooth"` an `<html>` (`src/app/layout.tsx`, Test `tests/shell.test.mjs`), implementiert, noch nicht committet
-  - [ ] 2. Doppelter Abstand unten: `pb-28` aus den `<main>` der Seiten entfernen (body hat schon `pb-[calc(6.5rem+…)]`)
+  - [x] 4. `data-scroll-behavior="smooth"` an `<html>` (`src/app/layout.tsx`, Test `tests/shell.test.mjs`), committet `05f1ce1`
+  - [x] 2. Doppelter Abstand unten: `pb-28` aus den 8 `<main>` der 6 Seiten entfernt, nur der body reserviert Platz für die Bottom-Navigation (Test in `tests/shell.test.mjs`), implementiert, noch nicht committet
   - [ ] 3. Kein Aufblitzen des hellen Themes: Inline-Script im `<head>` setzt `dark` vor dem ersten Zeichnen
   - [ ] 5. Feste Farben in `src/app/jobs/[id]/page.tsx` (Vorlagen, Kontakte, Verlauf) auf Tokens umstellen
   - [ ] 1. Theme-Umschalter (Variante b): fixen Button oben rechts entfernen, Wahl Hell/Dunkel/System in `/settings`

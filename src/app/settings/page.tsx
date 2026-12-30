@@ -108,7 +108,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <main className="mx-auto max-w-3xl space-y-8 px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-3xl space-y-8 px-4 pt-6 sm:px-6 lg:px-8">
         <header className="motion-safe:animate-[fade-slide-in_420ms_ease-out_both]">
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Preferences</p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Settings</h1>

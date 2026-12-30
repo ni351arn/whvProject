@@ -160,7 +160,7 @@ export default function JobsPage() {
   const activeFilterCount = (status !== "ALL" ? 1 : 0) + (quickFilter !== "ALL" ? 1 : 0) + selectedTags.length + (q ? 1 : 0);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-5xl space-y-5 px-4 pt-6 sm:px-6 lg:px-8">
       <header className="flex items-end justify-between gap-4 motion-safe:animate-[fade-slide-in_420ms_ease-out_both]">
         <div>
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Applications</p>
